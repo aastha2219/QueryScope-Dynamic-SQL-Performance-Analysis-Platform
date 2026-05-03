@@ -1,5 +1,6 @@
 import streamlit as st
 from analyzer import format_query, analyze_query
+from optimizer import optimize_query
 
 
 st.set_page_config(
@@ -8,7 +9,7 @@ st.set_page_config(
 )
 
 st.title("SQL Query Optimization Analyzer")
-st.write("Phase 1: Query Parsing + Anti-Pattern Detection")
+st.write("Phase 2: Query Parsing + Anti-Pattern Detection + Query Rewrite Engine")
 
 query = st.text_area(
     "Enter SQL Query",
@@ -20,21 +21,22 @@ WHERE YEAR(created_at)=2025 OR status='active'
 """
 )
 
-if st.button("Analyze Query"):
+if st.button("Analyze & Optimize"):
 
     if not query.strip():
         st.warning("Please enter a query.")
+
     else:
-        # Format Query
+        # Format original query
         formatted = format_query(query)
 
-        st.subheader("Formatted Query")
+        st.subheader("Original Query")
         st.code(formatted, language="sql")
 
         # Analyze
         issues = analyze_query(query)
 
-        st.subheader("Analysis Results")
+        st.subheader("Issues Detected")
 
         if issues:
             for issue in issues:
@@ -54,3 +56,21 @@ if st.button("Analyze Query"):
                     )
         else:
             st.success("No major anti-patterns detected.")
+
+        # Optimize query
+        optimized = optimize_query(query)
+
+        st.subheader("Optimized Query")
+
+        st.code(
+            format_query(optimized),
+            language="sql"
+        )
+
+        # Comparison
+        st.subheader("Optimization Summary")
+
+        if query != optimized:
+            st.success("Query successfully optimized.")
+        else:
+            st.info("No rewrite optimizations applied.")
