@@ -8,6 +8,7 @@ from optimizer import optimize_query
 from scoring import calculate_score, score_label
 from benchmark import benchmark_query
 from execution_plan import get_execution_plan, analyze_execution_plan
+from index_recommender import recommend_indexes
 
 
 st.set_page_config(
@@ -16,7 +17,7 @@ st.set_page_config(
 )
 
 st.title("SQL Query Optimization Analyzer")
-st.subheader("Phase 6 — Visual Dashboard")
+st.subheader("Phase 7 — Index Recommendation Engine")
 
 
 query = st.text_area(
@@ -172,6 +173,27 @@ if st.button("Analyze Query"):
                 st.success(
                     f"{finding['pattern']} → {finding['message']}"
                 )
+
+        # INDEX RECOMMENDATIONS
+        st.subheader("Recommended Indexes")
+
+        recommendations = recommend_indexes(query)
+
+        if recommendations:
+
+            for rec in recommendations:
+
+                st.info(
+                    f"{rec['type']} Index\n\n"
+                    f"{rec['reason']}"
+                )
+
+                st.code(rec["sql"], language="sql")
+
+        else:
+            st.success(
+                "No additional index recommendations."
+            )
 
         # SUMMARY
         st.subheader("Optimization Summary")
