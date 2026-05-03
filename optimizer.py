@@ -62,6 +62,31 @@ def rewrite_not_in(query):
     )
 
 
+def rewrite_extract_year(query):
+
+    pattern = r"EXTRACT\(YEAR FROM (\w+)\)\s*=\s*(\d{4})"
+
+    match = re.search(pattern, query, re.IGNORECASE)
+
+    if match:
+        column = match.group(1)
+        year = match.group(2)
+
+        replacement = (
+            f"{column} >= '{year}-01-01' "
+            f"AND {column} < '{int(year)+1}-01-01'"
+        )
+
+        query = re.sub(
+            pattern,
+            replacement,
+            query,
+            flags=re.IGNORECASE
+        )
+
+    return query
+
+
 def optimize_query(query):
     """
     Apply optimization rules
@@ -72,5 +97,6 @@ def optimize_query(query):
     optimized = rewrite_select_star(optimized)
     optimized = rewrite_year_function(optimized)
     optimized = rewrite_not_in(optimized)
+    optimized = rewrite_extract_year(optimized)
 
     return optimized
