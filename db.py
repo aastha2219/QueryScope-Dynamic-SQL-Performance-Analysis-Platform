@@ -6,6 +6,6 @@ def get_connection():
         host="localhost",
         database="postgres",
         user="postgres",
-        password="postgres",
+        password="Aastha19$",
         port="5432"
     )

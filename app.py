@@ -1,4 +1,8 @@
 import streamlit as st
+import plotly.graph_objects as go
+import plotly.express as px
+import pandas as pd
+
 from analyzer import format_query, analyze_query
 from optimizer import optimize_query
 from scoring import calculate_score, score_label
@@ -12,7 +16,8 @@ st.set_page_config(
 )
 
 st.title("SQL Query Optimization Analyzer")
-st.write("Phase 5: Execution Plan Analysis + Optimized Score")
+st.subheader("Phase 6 — Visual Dashboard")
+
 
 query = st.text_area(
     "Enter SQL Query",
@@ -24,123 +29,164 @@ WHERE EXTRACT(YEAR FROM created_at)=2025
 """
 )
 
-if st.button("Analyze Full Query"):
+if st.button("Analyze Query"):
 
     if not query.strip():
         st.warning("Please enter a query")
 
     else:
 
-        # ---------------- ORIGINAL QUERY ----------------
-        st.subheader("Original Query")
-        st.code(format_query(query), language="sql")
-
+        # ORIGINAL
         original_issues = analyze_query(query)
         original_score, _ = calculate_score(original_issues)
-
-        st.metric(
-            "Original Score",
-            f"{original_score}/100",
-            score_label(original_score)
-        )
-
         original_time = benchmark_query(query)
 
-        st.metric(
-            "Original Execution Time",
-            f"{original_time} ms"
-        )
+        # OPTIMIZED
+        optimized_query = optimize_query(query)
+        optimized_issues = analyze_query(optimized_query)
+        optimized_score, _ = calculate_score(optimized_issues)
+        optimized_time = benchmark_query(optimized_query)
 
-        # ---------------- EXECUTION PLAN ----------------
+        # TOP METRICS
+        st.subheader("Performance Metrics")
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        with col1:
+            st.metric(
+                "Original Score",
+                f"{original_score}/100"
+            )
+
+        with col2:
+            st.metric(
+                "Optimized Score",
+                f"{optimized_score}/100",
+                f"+{optimized_score-original_score}"
+            )
+
+        with col3:
+            st.metric(
+                "Original Time",
+                f"{original_time} ms"
+            )
+
+        with col4:
+            st.metric(
+                "Optimized Time",
+                f"{optimized_time} ms"
+            )
+
+        # QUERY DISPLAY
+        left, right = st.columns(2)
+
+        with left:
+            st.subheader("Original Query")
+            st.code(format_query(query), language="sql")
+
+        with right:
+            st.subheader("Optimized Query")
+            st.code(format_query(optimized_query), language="sql")
+
+        # CHARTS
+        st.subheader("Performance Comparison")
+
+        chart_col1, chart_col2 = st.columns(2)
+
+        with chart_col1:
+
+            fig_time = go.Figure(data=[
+                go.Bar(
+                    x=["Original", "Optimized"],
+                    y=[original_time, optimized_time]
+                )
+            ])
+
+            fig_time.update_layout(
+                title="Execution Time Comparison",
+                yaxis_title="Milliseconds"
+            )
+
+            st.plotly_chart(fig_time)
+
+        with chart_col2:
+
+            fig_score = go.Figure(data=[
+                go.Bar(
+                    x=["Original", "Optimized"],
+                    y=[original_score, optimized_score]
+                )
+            ])
+
+            fig_score.update_layout(
+                title="Performance Score Comparison",
+                yaxis_title="Score"
+            )
+
+            st.plotly_chart(fig_score)
+
+        # ISSUE SEVERITY PIE
+        st.subheader("Issue Severity Distribution")
+
+        severities = [issue["severity"] for issue in original_issues]
+
+        if severities:
+
+            severity_df = pd.DataFrame({
+                "Severity": severities
+            })
+
+            fig_pie = px.pie(
+                severity_df,
+                names="Severity",
+                title="Detected Issue Distribution"
+            )
+
+            st.plotly_chart(fig_pie)
+
+        # EXECUTION PLAN
         st.subheader("Execution Plan")
 
         plan = get_execution_plan(query)
 
         st.code("\n".join(plan))
 
+        # PLAN ANALYSIS
         findings = analyze_execution_plan(plan)
 
-        st.subheader("Execution Plan Analysis")
+        st.subheader("Execution Plan Insights")
 
-        if findings:
-            for finding in findings:
+        for finding in findings:
 
-                severity = finding["severity"]
+            if finding["severity"] == "High":
+                st.error(
+                    f"{finding['pattern']} → {finding['message']}"
+                )
 
-                if severity == "High":
-                    st.error(
-                        f"{finding['pattern']} → {finding['message']}"
-                    )
+            elif finding["severity"] == "Medium":
+                st.warning(
+                    f"{finding['pattern']} → {finding['message']}"
+                )
 
-                elif severity == "Medium":
-                    st.warning(
-                        f"{finding['pattern']} → {finding['message']}"
-                    )
+            else:
+                st.success(
+                    f"{finding['pattern']} → {finding['message']}"
+                )
 
-                else:
-                    st.success(
-                        f"{finding['pattern']} → {finding['message']}"
-                    )
+        # SUMMARY
+        st.subheader("Optimization Summary")
 
-        # ---------------- OPTIMIZED QUERY ----------------
-        optimized = optimize_query(query)
-
-        st.subheader("Optimized Query")
-        st.code(format_query(optimized), language="sql")
-
-        # Optimized score
-        optimized_issues = analyze_query(optimized)
-        optimized_score, _ = calculate_score(optimized_issues)
-
-        st.metric(
-            "Optimized Score",
-            f"{optimized_score}/100",
-            f"+{optimized_score - original_score}"
-        )
-
-        # Optimized execution time
-        optimized_time = benchmark_query(optimized)
-
-        st.metric(
-            "Optimized Execution Time",
-            f"{optimized_time} ms"
-        )
-
-        # ---------------- FINAL IMPROVEMENT ----------------
         if (
             isinstance(original_time, float)
             and isinstance(optimized_time, float)
+            and original_time > 0
         ):
 
-            time_improvement = round(
+            improvement = round(
                 ((original_time - optimized_time) / original_time) * 100,
                 2
             )
 
-            score_improvement = optimized_score - original_score
-
-            st.subheader("Optimization Summary")
-
-            col1, col2 = st.columns(2)
-
-            with col1:
-                st.metric(
-                    "Score Improvement",
-                    f"+{score_improvement}"
-                )
-
-            with col2:
-                st.metric(
-                    "Execution Improvement",
-                    f"{time_improvement}%"
-                )
-
-            if time_improvement > 0:
-                st.success(
-                    f"Query optimized successfully "
-                    f"({time_improvement}% faster)"
-                )
-            else:
-                st.warning(
-                    "No measurable execution improvement"
-                )
+            st.success(
+                f"Execution improved by {improvement}%"
+            )
