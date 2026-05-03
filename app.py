@@ -12,7 +12,7 @@ st.set_page_config(
 )
 
 st.title("SQL Query Optimization Analyzer")
-st.write("Phase 5: Execution Plan Analysis")
+st.write("Phase 5: Execution Plan Analysis + Optimized Score")
 
 query = st.text_area(
     "Enter SQL Query",
@@ -31,36 +31,33 @@ if st.button("Analyze Full Query"):
 
     else:
 
-        # ORIGINAL QUERY
+        # ---------------- ORIGINAL QUERY ----------------
         st.subheader("Original Query")
         st.code(format_query(query), language="sql")
 
-        # ISSUE ANALYSIS
-        issues = analyze_query(query)
-        score, _ = calculate_score(issues)
+        original_issues = analyze_query(query)
+        original_score, _ = calculate_score(original_issues)
 
         st.metric(
             "Original Score",
-            f"{score}/100",
-            score_label(score)
+            f"{original_score}/100",
+            score_label(original_score)
         )
 
-        # BENCHMARK
         original_time = benchmark_query(query)
 
         st.metric(
-            "Execution Time",
+            "Original Execution Time",
             f"{original_time} ms"
         )
 
-        # EXECUTION PLAN
+        # ---------------- EXECUTION PLAN ----------------
         st.subheader("Execution Plan")
 
         plan = get_execution_plan(query)
 
         st.code("\n".join(plan))
 
-        # PLAN FINDINGS
         findings = analyze_execution_plan(plan)
 
         st.subheader("Execution Plan Analysis")
@@ -85,12 +82,23 @@ if st.button("Analyze Full Query"):
                         f"{finding['pattern']} → {finding['message']}"
                     )
 
-        # OPTIMIZED QUERY
+        # ---------------- OPTIMIZED QUERY ----------------
         optimized = optimize_query(query)
 
         st.subheader("Optimized Query")
         st.code(format_query(optimized), language="sql")
 
+        # Optimized score
+        optimized_issues = analyze_query(optimized)
+        optimized_score, _ = calculate_score(optimized_issues)
+
+        st.metric(
+            "Optimized Score",
+            f"{optimized_score}/100",
+            f"+{optimized_score - original_score}"
+        )
+
+        # Optimized execution time
         optimized_time = benchmark_query(optimized)
 
         st.metric(
@@ -98,20 +106,41 @@ if st.button("Analyze Full Query"):
             f"{optimized_time} ms"
         )
 
-        if isinstance(original_time, float) and isinstance(optimized_time, float):
+        # ---------------- FINAL IMPROVEMENT ----------------
+        if (
+            isinstance(original_time, float)
+            and isinstance(optimized_time, float)
+        ):
 
-            improvement = round(
+            time_improvement = round(
                 ((original_time - optimized_time) / original_time) * 100,
                 2
             )
 
-            st.subheader("Improvement")
+            score_improvement = optimized_score - original_score
 
-            if improvement > 0:
+            st.subheader("Optimization Summary")
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+                st.metric(
+                    "Score Improvement",
+                    f"+{score_improvement}"
+                )
+
+            with col2:
+                st.metric(
+                    "Execution Improvement",
+                    f"{time_improvement}%"
+                )
+
+            if time_improvement > 0:
                 st.success(
-                    f"Performance improved by {improvement}%"
+                    f"Query optimized successfully "
+                    f"({time_improvement}% faster)"
                 )
             else:
                 st.warning(
-                    "No measurable improvement"
+                    "No measurable execution improvement"
                 )
