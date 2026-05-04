@@ -2,34 +2,28 @@ import time
 from db import get_connection
 
 
-def benchmark_query(query):
+def benchmark_query(query, db_config):
     """
-    Execute query and measure execution time
+    Benchmark SQL query execution time
+    using user-provided database config
     """
-
-    conn = None
-    cur = None
 
     try:
-        conn = get_connection()
+        conn = get_connection(db_config)
         cur = conn.cursor()
 
         start = time.time()
 
         cur.execute(query)
-        conn.commit()
 
         end = time.time()
 
         execution_time = round((end - start) * 1000, 2)
 
+        cur.close()
+        conn.close()
+
         return execution_time
 
     except Exception as e:
         return f"Error: {str(e)}"
-
-    finally:
-        if cur:
-            cur.close()
-        if conn:
-            conn.close()

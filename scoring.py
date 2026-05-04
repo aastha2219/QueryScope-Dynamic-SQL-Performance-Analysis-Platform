@@ -1,8 +1,4 @@
 def calculate_score(issues):
-    """
-    Calculate query performance score
-    out of 100
-    """
 
     score = 100
 
@@ -14,38 +10,14 @@ def calculate_score(issues):
         "Missing LIMIT": 8
     }
 
-    breakdown = []
+    seen = set()
 
     for issue in issues:
+
         pattern = issue["pattern"]
 
-        if pattern in deductions:
-            deduction = deductions[pattern]
-            score -= deduction
+        if pattern not in seen:
+            score -= deductions.get(pattern, 0)
+            seen.add(pattern)
 
-            breakdown.append({
-                "issue": pattern,
-                "deduction": deduction
-            })
-
-    score = max(score, 0)
-
-    return score, breakdown
-
-
-def score_label(score):
-    """
-    Convert numeric score to label
-    """
-
-    if score >= 85:
-        return "Excellent"
-
-    elif score >= 70:
-        return "Good"
-
-    elif score >= 50:
-        return "Needs Optimization"
-
-    else:
-        return "Poor"
+    return max(score, 0), []

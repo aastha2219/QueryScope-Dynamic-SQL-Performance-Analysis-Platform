@@ -1,13 +1,7 @@
-import psycopg2
+from db import get_connection
 
 try:
-    conn = psycopg2.connect(
-        host="localhost",
-        database="postgres",
-        user="postgres",
-        password="postgres",
-        port="5432"
-    )
+    conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
     CREATE TABLE IF NOT EXISTS users (

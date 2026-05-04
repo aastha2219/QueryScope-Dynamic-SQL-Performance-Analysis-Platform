@@ -1,83 +1,53 @@
 import re
 
 
-def extract_where_columns(query):
-    """
-    Extract columns from WHERE clause
-    Supports:
-    column = value
-    column > value
-    EXTRACT(YEAR FROM column)
-    """
-
-    columns = []
-
-    # Normal comparisons
-    normal_matches = re.findall(
-        r'(\w+)\s*(=|>|<|>=|<=)',
-        query,
-        re.IGNORECASE
-    )
-
-    columns.extend([match[0] for match in normal_matches])
-
-    # EXTRACT(YEAR FROM column)
-    extract_matches = re.findall(
-        r'EXTRACT\s*\(\s*YEAR\s+FROM\s+(\w+)\s*\)',
-        query,
-        re.IGNORECASE
-    )
-
-    columns.extend(extract_matches)
-
-    return list(set(columns))
-
-
-def extract_order_columns(query):
-    """
-    Extract ORDER BY columns
-    """
-
-    matches = re.findall(
-        r'ORDER BY\s+(\w+)',
-        query,
-        re.IGNORECASE
-    )
-
-    return list(set(matches))
-
-
 def recommend_indexes(query):
-
-    where_cols = extract_where_columns(query)
-    order_cols = extract_order_columns(query)
+    """
+    Generate index recommendations
+    based on query patterns
+    """
 
     recommendations = []
 
-    # Single column indexes
-    for col in where_cols:
+    query_upper = query.upper()
+
+    # WHERE clause columns
+    where_match = re.findall(
+        r'WHERE\s+([a-zA-Z_][a-zA-Z0-9_]*)',
+        query,
+        re.IGNORECASE
+    )
+
+    # ORDER BY columns
+    order_match = re.findall(
+        r'ORDER BY\s+([a-zA-Z_][a-zA-Z0-9_]*)',
+        query,
+        re.IGNORECASE
+    )
+
+    # JOIN columns
+    join_match = re.findall(
+        r'JOIN\s+\w+\s+ON\s+.*?\.([a-zA-Z_][a-zA-Z0-9_]*)',
+        query,
+        re.IGNORECASE
+    )
+
+    for col in where_match:
         recommendations.append({
-            "type": "Single Column",
-            "sql": f"CREATE INDEX idx_{col} ON users({col});",
-            "reason": f"Improves filtering performance on {col}"
+            "type": "WHERE Optimization",
+            "sql": f"CREATE INDEX idx_{col} ON table_name({col});"
         })
 
-    # Composite index
-    if len(where_cols) >= 2:
-        cols = ", ".join(where_cols)
-
+    for col in order_match:
         recommendations.append({
-            "type": "Composite",
-            "sql": f"CREATE INDEX idx_composite ON users({cols});",
-            "reason": "Optimizes multi-column filtering"
+            "type": "ORDER BY Optimization",
+            "sql": f"CREATE INDEX idx_{col}_sort ON table_name({col});"
         })
 
-    # ORDER BY indexes
-    for col in order_cols:
+    for col in join_match:
         recommendations.append({
-            "type": "Sorting",
-            "sql": f"CREATE INDEX idx_sort_{col} ON users({col});",
-            "reason": f"Improves sorting on {col}"
+            "type": "JOIN Optimization",
+            "sql": f"CREATE INDEX idx_{col}_join ON table_name({col});"
         })
 
     return recommendations
